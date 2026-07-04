@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="An interactive Ackerman bargaining planner based on Chris Voss's Never Split the Difference.">
+<title>THE NEGOTIATOR — Ackerman Bargaining Tool</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='40' fill='none' stroke='%23e8a13d' stroke-width='8'/><circle cx='50' cy='50' r='12' fill='%23e8a13d'/></svg>">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="pulse-dot" aria-hidden="true"></span>
+    <div class="brand-text">
+      <h1>THE&nbsp;NEGOTIATOR</h1>
+      <p id="tagline" class="tagline">Calm is contagious.</p>
+    </div>
+  </div>
+  <div class="voice-toggle" role="group" aria-label="Coaching voice">
+    <button id="voice-coach" class="voice-btn active" type="button" aria-pressed="true">Coach</button>
+    <button id="voice-plain" class="voice-btn" type="button" aria-pressed="false">Plain</button>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Sections">
+  <button class="tab active" role="tab" aria-selected="true" data-view="plan" id="tab-plan">Plan</button>
+  <button class="tab" role="tab" aria-selected="false" data-view="walkthrough" id="tab-walkthrough">Walkthrough</button>
+  <button class="tab" role="tab" aria-selected="false" data-view="scripts" id="tab-scripts">Scripts</button>
+  <button class="tab" role="tab" aria-selected="false" data-view="cases" id="tab-cases">My Cases</button>
+</nav>
+
+<main>
+
+<!-- ============ PLAN VIEW ============ -->
+<section id="view-plan" class="view active" role="tabpanel" aria-labelledby="tab-plan">
+
+  <p id="coach-intro" class="coach-line"></p>
+
+  <div class="presets" aria-label="Preset scenarios">
+    <span class="presets-label">Scenario</span>
+    <div class="preset-chips" id="preset-chips"></div>
+  </div>
+
+  <div class="card setup-card">
+    <div class="field-row">
+      <div class="field role-field">
+        <label class="field-label" id="role-label">Your side</label>
+        <div class="segmented" role="group" aria-labelledby="role-label">
+          <button id="role-buyer" class="seg-btn active" type="button" aria-pressed="true">
+            <span class="seg-title">Buyer / Payer</span>
+            <span class="seg-sub">anchor low, climb</span>
+          </button>
+          <button id="role-seller" class="seg-btn" type="button" aria-pressed="false">
+            <span class="seg-title">Seller / Asker</span>
+            <span class="seg-sub">anchor high, step down</span>
+          </button>
+        </div>
+        <p id="role-note" class="field-note"></p>
+      </div>
+    </div>
+
+    <div class="field-row two-col">
+      <div class="field">
+        <label class="field-label" for="target-input">Your target <span class="mono-hint">T</span></label>
+        <div class="target-wrap">
+          <span id="currency-prefix" class="currency-prefix mono">$</span>
+          <input id="target-input" class="target-input mono" type="text" inputmode="decimal"
+                 autocomplete="off" spellcheck="false" placeholder="10,000" aria-describedby="target-note">
+        </div>
+        <p id="target-note" class="field-note"></p>
+      </div>
+      <div class="field currency-field">
+        <label class="field-label" for="currency-select">Currency</label>
+        <select id="currency-select" class="select">
+          <option value="$">$ — Dollar</option>
+          <option value="€">€ — Euro</option>
+          <option value="£">£ — Pound</option>
+          <option value="¥">¥ — Yen</option>
+          <option value="custom">Custom…</option>
+        </select>
+        <input id="currency-custom" class="select custom-symbol hidden" type="text" maxlength="4"
+               placeholder="e.g. kr" aria-label="Custom currency symbol">
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <div class="slider-head">
+          <label class="field-label" for="anchor-slider">Anchor aggressiveness</label>
+          <span id="anchor-readout" class="mono anchor-readout">65%</span>
+        </div>
+        <input id="anchor-slider" class="slider" type="range" min="50" max="80" step="1" value="65">
+        <p id="anchor-note" class="field-note"></p>
+      </div>
+    </div>
+  </div>
+
+  <div id="validation-msg" class="validation hidden" role="alert"></div>
+
+  <div id="ladder-card" class="card ladder-card">
+    <div class="card-head">
+      <h2>The Ladder</h2>
+      <span id="ladder-role-tag" class="role-tag mono">BUYER · ANCHOR LOW</span>
+    </div>
+    <div id="ladder-steps" class="ladder-steps"></div>
+    <div class="final-controls">
+      <div class="final-edit">
+        <label class="field-label" for="final-input">Final number <span class="mini-note">(editable)</span></label>
+        <div class="target-wrap small">
+          <span class="currency-prefix mono" id="final-prefix">$</span>
+          <input id="final-input" class="target-input mono small" type="text" inputmode="decimal"
+                 autocomplete="off" spellcheck="false">
+        </div>
+        <p id="final-warning" class="field-note warn hidden"></p>
+      </div>
+      <button id="weirder-btn" class="btn ghost" type="button">↻ Make it weirder</button>
+    </div>
+    <p class="explainer" id="weird-explainer"></p>
+  </div>
+
+  <div class="card throwin-card">
+    <div class="card-head">
+      <h2>The Throw-In</h2>
+      <span class="role-tag mono">NON-CASH · FINAL MOVE</span>
+    </div>
+    <p id="throwin-blurb" class="field-note"></p>
+    <div id="throwin-chips" class="preset-chips"></div>
+    <input id="throwin-input" class="select throwin-input" type="text"
+           placeholder="…or write your own" aria-label="Custom throw-in">
+  </div>
+
+  <div class="plan-actions">
+    <button id="start-walkthrough" class="btn primary big" type="button">Start the walkthrough →</button>
+    <div class="action-row">
+      <button id="save-case" class="btn ghost" type="button">Save case</button>
+      <button id="export-plan" class="btn ghost" type="button">Copy plan as text</button>
+      <button id="share-link" class="btn ghost" type="button">Copy share link</button>
+    </div>
+  </div>
+
+</section>
+
+<!-- ============ WALKTHROUGH VIEW ============ -->
+<section id="view-walkthrough" class="view" role="tabpanel" aria-labelledby="tab-walkthrough">
+  <div class="progress" id="progress-bar" aria-label="Walkthrough progress"></div>
+  <div id="walkthrough-body"></div>
+  <div class="walk-nav">
+    <button id="walk-back" class="btn ghost" type="button">← Back</button>
+    <button id="walk-next" class="btn primary" type="button">Next →</button>
+  </div>
+</section>
+
+<!-- ============ SCRIPTS VIEW ============ -->
+<section id="view-scripts" class="view" role="tabpanel" aria-labelledby="tab-scripts">
+  <p id="scripts-intro" class="coach-line"></p>
+  <div id="scripts-body"></div>
+</section>
+
+<!-- ============ CASES VIEW ============ -->
+<section id="view-cases" class="view" role="tabpanel" aria-labelledby="tab-cases">
+  <p id="cases-intro" class="coach-line"></p>
+  <div id="cases-body"></div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <p>Built on the <strong>Ackerman bargaining model</strong> and negotiation techniques from
+  <em>Never Split the Difference</em> by Chris Voss with Tahl Raz. The in-app coaching voice is an
+  original persona teaching Voss's method — no quotes are attributed to Chris Voss himself.
+  Seller/Asker mode is an adaptation of the book's buyer-side system.</p>
+  <p class="footnote">Everything runs in your browser. Nothing is uploaded, tracked, or stored outside this device.</p>
+</footer>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
